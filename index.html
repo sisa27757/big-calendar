@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>큰글씨 달력</title>
+<script>
+/* ONE store H5 SDK v1.2.0 (원스토어 등록 대비, 없어도 동작) */
+(function(){
+  var resolveReady;
+  var bridge={sdk:null,initialized:false,gameReady:new Promise(function(r){resolveReady=r}),markGameReady:function(){resolveReady()}};
+  window.__onestoreBridge=bridge;
+  setTimeout(function(){resolveReady()},30000);
+  import("https://h5sdk.onestore.net/lib/v1.2.0/onestore-h5-sdk.min.js")
+  .then(function(mod){
+    var sdk=mod.createSDK(); bridge.sdk=sdk;
+    sdk.on("pause",function(){}); sdk.on("resume",function(){}); sdk.on("exit",function(){});
+    if(sdk.onBackPressed)sdk.onBackPressed(function(){return false});
+    return sdk.initializeAsync().then(function(info){
+      if(info&&info.err)return;
+      bridge.initialized=true; sdk.setLoadingProgress(50);
+      return bridge.gameReady.then(function(){
+        sdk.setLoadingProgress(100);
+        return sdk.startGameAsync().catch(function(){});
+      });
+    });
+  }).catch(function(){});
+})();
+</script>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:sans-serif;background:#111;color:#fff;display:flex;justify-content:center}
+#app{width:100%;max-width:520px;min-height:100dvh;padding:14px;display:flex;flex-direction:column;gap:12px}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+header button{background:#2a2a2a;color:#fff;border:0;border-radius:14px;padding:12px 16px;font-size:20px}
+h1{font-size:26px;margin:0;text-align:center}
+#todayBtn{background:#30d158;color:#000;font-weight:700;font-size:17px}
+#week,#grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center}
+#week div{font-size:17px;color:#aaa;padding:4px 0}
+#week .sun{color:#ff6961}#week .sat{color:#64d2ff}
+.day{background:#1c1c1c;border:2px solid transparent;border-radius:14px;min-height:58px;padding:6px 2px;font-size:21px;color:#fff;position:relative}
+.day.dim{opacity:.28}
+.day.sun{color:#ff6961}.day.sat{color:#64d2ff}
+.day.today{border-color:#30d158}
+.day.sel{background:#30d158;color:#000;font-weight:700}
+.day .dot{display:block;width:8px;height:8px;border-radius:50%;background:#ffd60a;margin:4px auto 0}
+.day.sel .dot{background:#000}
+#panel{background:#1c1c1c;border-radius:18px;padding:14px}
+#panel h2{margin:0 0 10px;font-size:21px}
+.memo{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#2a2a2a;border-radius:12px;padding:12px;margin-bottom:8px;font-size:18px;word-break:break-all}
+.memo button{background:#ff453a;color:#fff;border:0;border-radius:10px;padding:8px 12px;font-size:16px;flex:none}
+#addRow{display:flex;gap:8px}
+#memoInput{flex:1;min-width:0;background:#2a2a2a;color:#fff;border:0;border-radius:12px;padding:13px;font-size:18px}
+#addBtn{background:#30d158;color:#000;border:0;border-radius:12px;padding:13px 18px;font-size:18px;font-weight:700}
+.empty{color:#aaa;font-size:17px;margin-bottom:10px}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <button id="prevBtn">◀</button>
+    <h1 id="title"></h1>
+    <button id="nextBtn">▶</button>
+  </header>
+  <button id="todayBtn">오늘로 가기</button>
+  <div id="week"><div class="sun">일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div class="sat">토</div></div>
+  <div id="grid"></div>
+  <div id="panel">
+    <h2 id="selTitle"></h2>
+    <div id="memoList"></div>
+    <div id="addRow">
+      <input id="memoInput" placeholder="일정 적기" maxlength="80">
+      <button id="addBtn">추가</button>
+    </div>
+  </div>
+</div>
+<script>
+var now=new Date();
+var viewY=now.getFullYear(), viewM=now.getMonth();
+var sel=key(now.getFullYear(),now.getMonth(),now.getDate());
+var memos={};
+try{memos=JSON.parse(localStorage.getItem("calendar-memos")||"{}")}catch(e){memos={}}
+function key(y,m,d){return y+"-"+String(m+1).padStart(2,"0")+"-"+String(d).padStart(2,"0")}
+function save(){try{localStorage.setItem("calendar-memos",JSON.stringify(memos))}catch(e){}}
+function render(){
+  document.getElementById("title").textContent=viewY+"년 "+(viewM+1)+"월";
+  var grid=document.getElementById("grid"); grid.innerHTML="";
+  var first=new Date(viewY,viewM,1).getDay();
+  var last=new Date(viewY,viewM+1,0).getDate();
+  var prevLast=new Date(viewY,viewM,0).getDate();
+  var todayKey=key(now.getFullYear(),now.getMonth(),now.getDate());
+  for(var i=0;i<42;i++){
+    var d,dim=false,y=viewY,m=viewM;
+    if(i<first){d=prevLast-first+1+i;dim=true;m=viewM-1;if(m<0){m=11;y--}}
+    else if(i>=first+last){d=i-first-last+1;dim=true;m=viewM+1;if(m>11){m=0;y++}}
+    else d=i-first+1;
+    var k=key(y,m,d);
+    var b=document.createElement("button");
+    b.className="day"+(dim?" dim":"")+(i%7===0?" sun":"")+(i%7===6?" sat":"")+(k===todayKey?" today":"")+(k===sel?" sel":"");
+    b.innerHTML=d+((memos[k]&&memos[k].length)?'<span class="dot"></span>':"");
+    (function(kk,yy,mm){b.addEventListener("click",function(){sel=kk;viewY=yy;viewM=mm;render()})})(k,y,m);
+    grid.appendChild(b);
+  }
+  var p=sel.split("-");
+  document.getElementById("selTitle").textContent=p[0]+"년 "+Number(p[1])+"월 "+Number(p[2])+"일 일정";
+  var list=document.getElementById("memoList"); list.innerHTML="";
+  var arr=memos[sel]||[];
+  if(!arr.length)list.innerHTML='<div class="empty">일정이 없어요</div>';
+  arr.forEach(function(text,idx){
+    var row=document.createElement("div"); row.className="memo";
+    var span=document.createElement("span"); span.textContent=text;
+    var del=document.createElement("button"); del.textContent="삭제";
+    del.addEventListener("click",function(){
+      memos[sel].splice(idx,1);
+      if(!memos[sel].length)delete memos[sel];
+      save();render();
+    });
+    row.appendChild(span);row.appendChild(del);list.appendChild(row);
+  });
+}
+function move(n){viewM+=n;if(viewM<0){viewM=11;viewY--}if(viewM>11){viewM=0;viewY++}render()}
+document.getElementById("prevBtn").addEventListener("click",function(){move(-1)});
+document.getElementById("nextBtn").addEventListener("click",function(){move(1)});
+document.getElementById("todayBtn").addEventListener("click",function(){
+  now=new Date();viewY=now.getFullYear();viewM=now.getMonth();
+  sel=key(viewY,viewM,now.getDate());render();
+});
+function addMemo(){
+  var input=document.getElementById("memoInput");
+  var text=input.value.trim(); if(!text)return;
+  if(!memos[sel])memos[sel]=[];
+  memos[sel].push(text); input.value=""; save(); render();
+}
+document.getElementById("addBtn").addEventListener("click",addMemo);
+document.getElementById("memoInput").addEventListener("keydown",function(e){if(e.key==="Enter")addMemo()});
+render();
+if(window.__onestoreBridge)window.__onestoreBridge.markGameReady();
+</script>
+</body>
+</html>
