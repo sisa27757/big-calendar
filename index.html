@@ -1,143 +1,429 @@
-<!DOCTYPE html>
+<!doctype html>
+<!--
+  개발자 안내: 큰글씨 달력
+  - 이 파일 하나로 동작하는 웹앱이다. HTML(화면), CSS(모양), JavaScript(동작)가 한 파일에 있다.
+  - 맨 위 script는 원스토어 H5 SDK 연결용이고, 없어도 앱은 동작한다.
+  - 날짜별 메모는 브라우저 localStorage의 calendar-memos에 저장된다.
+  - 동작을 바꿀 때는 아래 본문 script의 함수부터 보면 된다.
+-->
 <html lang="ko">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>큰글씨 달력</title>
-<script>
-/* ONE store H5 SDK v1.2.0 (원스토어 등록 대비, 없어도 동작) */
-(function(){
-  var resolveReady;
-  var bridge={sdk:null,initialized:false,gameReady:new Promise(function(r){resolveReady=r}),markGameReady:function(){resolveReady()}};
-  window.__onestoreBridge=bridge;
-  setTimeout(function(){resolveReady()},30000);
-  import("https://h5sdk.onestore.net/lib/v1.2.0/onestore-h5-sdk.min.js")
-  .then(function(mod){
-    var sdk=mod.createSDK(); bridge.sdk=sdk;
-    sdk.on("pause",function(){}); sdk.on("resume",function(){}); sdk.on("exit",function(){});
-    if(sdk.onBackPressed)sdk.onBackPressed(function(){return false});
-    return sdk.initializeAsync().then(function(info){
-      if(info&&info.err)return;
-      bridge.initialized=true; sdk.setLoadingProgress(50);
-      return bridge.gameReady.then(function(){
-        sdk.setLoadingProgress(100);
-        return sdk.startGameAsync().catch(function(){});
-      });
-    });
-  }).catch(function(){});
-})();
-</script>
-<style>
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;background:#f4f5f7;color:#191919;display:flex;justify-content:center;letter-spacing:-.02em}
-#app{width:100%;max-width:520px;min-height:100dvh;padding:20px 16px;display:flex;flex-direction:column;gap:14px;background:#fff}
-header{display:flex;align-items:center;justify-content:space-between}
-header button{background:#f2f3f5;color:#191919;border:0;border-radius:50%;width:40px;height:40px;font-size:15px}
-h1{font-size:24px;margin:0;font-weight:800}
-#todayBtn{align-self:flex-start;background:none;color:#2563eb;border:0;font-weight:700;font-size:15px;padding:0}
-#week,#grid{display:grid;grid-template-columns:repeat(7,1fr);text-align:center}
-#week div{font-size:13px;color:#9aa0a6;padding:6px 0;font-weight:600}
-#week .sun{color:#e5484d}#week .sat{color:#2563eb}
-.day{background:none;border:0;min-height:56px;padding:8px 2px;font-size:18px;color:#191919;position:relative;border-radius:14px;font-family:inherit}
-.day.dim{color:#c9ccd1}
-.day.sun{color:#e5484d}.day.sat{color:#2563eb}
-.day.today{font-weight:800}
-.day.today::after{content:"오늘";display:block;font-size:12px;color:#2563eb;font-weight:700;margin-top:1px}
-.day.sel{background:#191919;color:#fff;font-weight:700}
-.day .dot{display:block;width:6px;height:6px;border-radius:50%;background:#f59e0b;margin:3px auto 0}
-.day.sel .dot{background:#fff}
-#panel{border-top:1px solid #eceef1;padding-top:16px}
-#panel h2{margin:0 0 12px;font-size:18px;font-weight:800}
-.memo{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#f7f8fa;border-radius:12px;padding:13px 14px;margin-bottom:8px;font-size:16px;word-break:break-all}
-.memo button{background:none;color:#e5484d;border:0;font-size:14px;font-weight:600;flex:none}
-#addRow{display:flex;gap:8px;margin-top:10px}
-#memoInput{flex:1;min-width:0;background:#f2f3f5;color:#191919;border:0;border-radius:12px;padding:13px 14px;font-size:16px;outline:none;font-family:inherit}
-#addBtn{background:#191919;color:#fff;border:0;border-radius:12px;padding:13px 18px;font-size:15px;font-weight:700}
-.empty{color:#9aa0a6;font-size:15px;margin-bottom:10px}
-</style>
-</head>
-<body>
-<div id="app">
-  <header>
-    <button id="prevBtn">◀</button>
-    <h1 id="title"></h1>
-    <button id="nextBtn">▶</button>
-  </header>
-  <button id="todayBtn">오늘로 가기</button>
-  <div id="week"><div class="sun">일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div class="sat">토</div></div>
-  <div id="grid"></div>
-  <div id="panel">
-    <h2 id="selTitle"></h2>
-    <div id="memoList"></div>
-    <div style="color:#9aa0a6;font-size:13px;margin-bottom:8px">시간은 내용에 함께 적어주세요. 일정은 이 기기에만 저장돼요.</div>
-    <div id="addRow">
-      <input id="memoInput" placeholder="예: 오후 3시 병원" maxlength="80">
-      <button id="addBtn">추가</button>
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"
+    />
+    <title>큰글씨 달력</title>
+    <script>
+      /* ONE store H5 SDK v1.2.0 (원스토어 등록 대비, 없어도 동작) */
+      (function () {
+        var resolveReady;
+        var bridge = {
+          sdk: null,
+          initialized: false,
+          gameReady: new Promise(function (r) {
+            resolveReady = r;
+          }),
+          markGameReady: function () {
+            resolveReady();
+          },
+        };
+        window.__onestoreBridge = bridge;
+        setTimeout(function () {
+          resolveReady();
+        }, 30000);
+        import("https://h5sdk.onestore.net/lib/v1.2.0/onestore-h5-sdk.min.js")
+          .then(function (mod) {
+            var sdk = mod.createSDK();
+            bridge.sdk = sdk;
+            sdk.on("pause", function () {});
+            sdk.on("resume", function () {});
+            sdk.on("exit", function () {});
+            if (sdk.onBackPressed)
+              sdk.onBackPressed(function () {
+                return false;
+              });
+            return sdk.initializeAsync().then(function (info) {
+              if (info && info.err) return;
+              bridge.initialized = true;
+              sdk.setLoadingProgress(50);
+              return bridge.gameReady.then(function () {
+                sdk.setLoadingProgress(100);
+                return sdk.startGameAsync().catch(function () {});
+              });
+            });
+          })
+          .catch(function () {});
+      })();
+    </script>
+    <!-- 화면 모양 (CSS) -->
+    <style>
+      * {
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+      }
+      body {
+        margin: 0;
+        font-family:
+          "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+        background: #f4f5f7;
+        color: #191919;
+        display: flex;
+        justify-content: center;
+        letter-spacing: -0.02em;
+      }
+      #app {
+        width: 100%;
+        max-width: 520px;
+        min-height: 100dvh;
+        padding: 20px 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        background: #fff;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      header button {
+        background: #f2f3f5;
+        color: #191919;
+        border: 0;
+        border-radius: 50%;
+        width: 40px;
+        height: 40px;
+        font-size: 15px;
+      }
+      h1 {
+        font-size: 24px;
+        margin: 0;
+        font-weight: 800;
+      }
+      #todayBtn {
+        align-self: flex-start;
+        background: none;
+        color: #2563eb;
+        border: 0;
+        font-weight: 700;
+        font-size: 15px;
+        padding: 0;
+      }
+      #week,
+      #grid {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        text-align: center;
+      }
+      #week div {
+        font-size: 13px;
+        color: #9aa0a6;
+        padding: 6px 0;
+        font-weight: 600;
+      }
+      #week .sun {
+        color: #e5484d;
+      }
+      #week .sat {
+        color: #2563eb;
+      }
+      .day {
+        background: none;
+        border: 0;
+        min-height: 56px;
+        padding: 8px 2px;
+        font-size: 18px;
+        color: #191919;
+        position: relative;
+        border-radius: 14px;
+        font-family: inherit;
+      }
+      .day.dim {
+        color: #c9ccd1;
+      }
+      .day.sun {
+        color: #e5484d;
+      }
+      .day.sat {
+        color: #2563eb;
+      }
+      .day.today {
+        font-weight: 800;
+      }
+      .day.today::after {
+        content: "오늘";
+        display: block;
+        font-size: 12px;
+        color: #2563eb;
+        font-weight: 700;
+        margin-top: 1px;
+      }
+      .day.sel {
+        background: #191919;
+        color: #fff;
+        font-weight: 700;
+      }
+      .day .dot {
+        display: block;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #f59e0b;
+        margin: 3px auto 0;
+      }
+      .day.sel .dot {
+        background: #fff;
+      }
+      #panel {
+        border-top: 1px solid #eceef1;
+        padding-top: 16px;
+      }
+      #panel h2 {
+        margin: 0 0 12px;
+        font-size: 18px;
+        font-weight: 800;
+      }
+      .memo {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        background: #f7f8fa;
+        border-radius: 12px;
+        padding: 13px 14px;
+        margin-bottom: 8px;
+        font-size: 16px;
+        word-break: break-all;
+      }
+      .memo button {
+        background: none;
+        color: #e5484d;
+        border: 0;
+        font-size: 14px;
+        font-weight: 600;
+        flex: none;
+      }
+      #addRow {
+        display: flex;
+        gap: 8px;
+        margin-top: 10px;
+      }
+      #memoInput {
+        flex: 1;
+        min-width: 0;
+        background: #f2f3f5;
+        color: #191919;
+        border: 0;
+        border-radius: 12px;
+        padding: 13px 14px;
+        font-size: 16px;
+        outline: none;
+        font-family: inherit;
+      }
+      #addBtn {
+        background: #191919;
+        color: #fff;
+        border: 0;
+        border-radius: 12px;
+        padding: 13px 18px;
+        font-size: 15px;
+        font-weight: 700;
+      }
+      .empty {
+        color: #9aa0a6;
+        font-size: 15px;
+        margin-bottom: 10px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app">
+      <header>
+        <button id="prevBtn">◀</button>
+        <h1 id="title"></h1>
+        <button id="nextBtn">▶</button>
+      </header>
+      <button id="todayBtn">오늘로 가기</button>
+      <div id="week">
+        <div class="sun">일</div>
+        <div>월</div>
+        <div>화</div>
+        <div>수</div>
+        <div>목</div>
+        <div>금</div>
+        <div class="sat">토</div>
+      </div>
+      <div id="grid"></div>
+      <div id="panel">
+        <h2 id="selTitle"></h2>
+        <div id="memoList"></div>
+        <div style="color: #9aa0a6; font-size: 13px; margin-bottom: 8px">
+          시간은 내용에 함께 적어주세요. 일정은 이 기기에만 저장돼요.
+        </div>
+        <div id="addRow">
+          <input
+            id="memoInput"
+            placeholder="예: 오후 3시 병원"
+            maxlength="80"
+          />
+          <button id="addBtn">추가</button>
+        </div>
+      </div>
     </div>
-  </div>
-</div>
-<script>
-var now=new Date();
-var viewY=now.getFullYear(), viewM=now.getMonth();
-var sel=key(now.getFullYear(),now.getMonth(),now.getDate());
-var memos={};
-try{memos=JSON.parse(localStorage.getItem("calendar-memos")||"{}")}catch(e){memos={}}
-function key(y,m,d){return y+"-"+String(m+1).padStart(2,"0")+"-"+String(d).padStart(2,"0")}
-function save(){try{localStorage.setItem("calendar-memos",JSON.stringify(memos))}catch(e){}}
-function render(){
-  document.getElementById("title").textContent=viewY+"년 "+(viewM+1)+"월";
-  var grid=document.getElementById("grid"); grid.innerHTML="";
-  var first=new Date(viewY,viewM,1).getDay();
-  var last=new Date(viewY,viewM+1,0).getDate();
-  var prevLast=new Date(viewY,viewM,0).getDate();
-  var todayKey=key(now.getFullYear(),now.getMonth(),now.getDate());
-  for(var i=0;i<42;i++){
-    var d,dim=false,y=viewY,m=viewM;
-    if(i<first){d=prevLast-first+1+i;dim=true;m=viewM-1;if(m<0){m=11;y--}}
-    else if(i>=first+last){d=i-first-last+1;dim=true;m=viewM+1;if(m>11){m=0;y++}}
-    else d=i-first+1;
-    var k=key(y,m,d);
-    var b=document.createElement("button");
-    b.className="day"+(dim?" dim":"")+(i%7===0?" sun":"")+(i%7===6?" sat":"")+(k===todayKey?" today":"")+(k===sel?" sel":"");
-    b.innerHTML=d+((memos[k]&&memos[k].length)?'<span class="dot"></span>':"");
-    (function(kk,yy,mm){b.addEventListener("click",function(){sel=kk;viewY=yy;viewM=mm;render()})})(k,y,m);
-    grid.appendChild(b);
-  }
-  var p=sel.split("-");
-  var wd=["일","월","화","수","목","금","토"][new Date(Number(p[0]),Number(p[1])-1,Number(p[2])).getDay()];
-  document.getElementById("selTitle").textContent=Number(p[1])+"월 "+Number(p[2])+"일 "+wd+"요일 일정";
-  var list=document.getElementById("memoList"); list.innerHTML="";
-  var arr=memos[sel]||[];
-  if(!arr.length)list.innerHTML='<div class="empty">일정이 없어요</div>';
-  arr.forEach(function(text,idx){
-    var row=document.createElement("div"); row.className="memo";
-    var span=document.createElement("span"); span.textContent=text;
-    var del=document.createElement("button"); del.textContent="삭제";
-    del.addEventListener("click",function(){
-      memos[sel].splice(idx,1);
-      if(!memos[sel].length)delete memos[sel];
-      save();render();
-    });
-    row.appendChild(span);row.appendChild(del);list.appendChild(row);
-  });
-}
-function move(n){viewM+=n;if(viewM<0){viewM=11;viewY--}if(viewM>11){viewM=0;viewY++}render()}
-document.getElementById("prevBtn").addEventListener("click",function(){move(-1)});
-document.getElementById("nextBtn").addEventListener("click",function(){move(1)});
-document.getElementById("todayBtn").addEventListener("click",function(){
-  now=new Date();viewY=now.getFullYear();viewM=now.getMonth();
-  sel=key(viewY,viewM,now.getDate());render();
-});
-function addMemo(){
-  var input=document.getElementById("memoInput");
-  var text=input.value.trim(); if(!text)return;
-  if(!memos[sel])memos[sel]=[];
-  memos[sel].push(text); input.value=""; save(); render();
-}
-document.getElementById("addBtn").addEventListener("click",addMemo);
-document.getElementById("memoInput").addEventListener("keydown",function(e){if(e.key==="Enter")addMemo()});
-render();
-if(window.__onestoreBridge)window.__onestoreBridge.markGameReady();
-</script>
-</body>
+    <!-- 앱 동작 (JavaScript) -->
+    <script>
+      var now = new Date();
+      var viewY = now.getFullYear(),
+        viewM = now.getMonth();
+      var sel = key(now.getFullYear(), now.getMonth(), now.getDate());
+      var memos = {};
+      try {
+        memos = JSON.parse(localStorage.getItem("calendar-memos") || "{}");
+      } catch (e) {
+        memos = {};
+      }
+      function key(y, m, d) {
+        return (
+          y +
+          "-" +
+          String(m + 1).padStart(2, "0") +
+          "-" +
+          String(d).padStart(2, "0")
+        );
+      }
+      function save() {
+        try {
+          localStorage.setItem("calendar-memos", JSON.stringify(memos));
+        } catch (e) {}
+      }
+      function render() {
+        document.getElementById("title").textContent =
+          viewY + "년 " + (viewM + 1) + "월";
+        var grid = document.getElementById("grid");
+        grid.innerHTML = "";
+        var first = new Date(viewY, viewM, 1).getDay();
+        var last = new Date(viewY, viewM + 1, 0).getDate();
+        var prevLast = new Date(viewY, viewM, 0).getDate();
+        var todayKey = key(now.getFullYear(), now.getMonth(), now.getDate());
+        for (var i = 0; i < 42; i++) {
+          var d,
+            dim = false,
+            y = viewY,
+            m = viewM;
+          if (i < first) {
+            d = prevLast - first + 1 + i;
+            dim = true;
+            m = viewM - 1;
+            if (m < 0) {
+              m = 11;
+              y--;
+            }
+          } else if (i >= first + last) {
+            d = i - first - last + 1;
+            dim = true;
+            m = viewM + 1;
+            if (m > 11) {
+              m = 0;
+              y++;
+            }
+          } else d = i - first + 1;
+          var k = key(y, m, d);
+          var b = document.createElement("button");
+          b.className =
+            "day" +
+            (dim ? " dim" : "") +
+            (i % 7 === 0 ? " sun" : "") +
+            (i % 7 === 6 ? " sat" : "") +
+            (k === todayKey ? " today" : "") +
+            (k === sel ? " sel" : "");
+          b.innerHTML =
+            d +
+            (memos[k] && memos[k].length ? '<span class="dot"></span>' : "");
+          (function (kk, yy, mm) {
+            b.addEventListener("click", function () {
+              sel = kk;
+              viewY = yy;
+              viewM = mm;
+              render();
+            });
+          })(k, y, m);
+          grid.appendChild(b);
+        }
+        var p = sel.split("-");
+        var wd = ["일", "월", "화", "수", "목", "금", "토"][
+          new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2])).getDay()
+        ];
+        document.getElementById("selTitle").textContent =
+          Number(p[1]) + "월 " + Number(p[2]) + "일 " + wd + "요일 일정";
+        var list = document.getElementById("memoList");
+        list.innerHTML = "";
+        var arr = memos[sel] || [];
+        if (!arr.length)
+          list.innerHTML = '<div class="empty">일정이 없어요</div>';
+        arr.forEach(function (text, idx) {
+          var row = document.createElement("div");
+          row.className = "memo";
+          var span = document.createElement("span");
+          span.textContent = text;
+          var del = document.createElement("button");
+          del.textContent = "삭제";
+          del.addEventListener("click", function () {
+            memos[sel].splice(idx, 1);
+            if (!memos[sel].length) delete memos[sel];
+            save();
+            render();
+          });
+          row.appendChild(span);
+          row.appendChild(del);
+          list.appendChild(row);
+        });
+      }
+      function move(n) {
+        viewM += n;
+        if (viewM < 0) {
+          viewM = 11;
+          viewY--;
+        }
+        if (viewM > 11) {
+          viewM = 0;
+          viewY++;
+        }
+        render();
+      }
+      document.getElementById("prevBtn").addEventListener("click", function () {
+        move(-1);
+      });
+      document.getElementById("nextBtn").addEventListener("click", function () {
+        move(1);
+      });
+      document
+        .getElementById("todayBtn")
+        .addEventListener("click", function () {
+          now = new Date();
+          viewY = now.getFullYear();
+          viewM = now.getMonth();
+          sel = key(viewY, viewM, now.getDate());
+          render();
+        });
+      function addMemo() {
+        var input = document.getElementById("memoInput");
+        var text = input.value.trim();
+        if (!text) return;
+        if (!memos[sel]) memos[sel] = [];
+        memos[sel].push(text);
+        input.value = "";
+        save();
+        render();
+      }
+      document.getElementById("addBtn").addEventListener("click", addMemo);
+      document
+        .getElementById("memoInput")
+        .addEventListener("keydown", function (e) {
+          if (e.key === "Enter") addMemo();
+        });
+      render();
+      if (window.__onestoreBridge) window.__onestoreBridge.markGameReady();
+    </script>
+  </body>
 </html>
