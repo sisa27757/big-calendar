@@ -29,30 +29,31 @@
 </script>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;font-family:sans-serif;background:#111;color:#fff;display:flex;justify-content:center}
-#app{width:100%;max-width:520px;min-height:100dvh;padding:14px;display:flex;flex-direction:column;gap:12px}
-header{display:flex;align-items:center;justify-content:space-between;gap:8px}
-header button{background:#2a2a2a;color:#fff;border:0;border-radius:14px;padding:12px 16px;font-size:20px}
-h1{font-size:26px;margin:0;text-align:center}
-#todayBtn{background:#30d158;color:#000;font-weight:700;font-size:17px}
-#week,#grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center}
-#week div{font-size:17px;color:#aaa;padding:4px 0}
-#week .sun{color:#ff6961}#week .sat{color:#64d2ff}
-.day{background:#1c1c1c;border:2px solid transparent;border-radius:14px;min-height:58px;padding:6px 2px;font-size:21px;color:#fff;position:relative}
-.day.dim{opacity:.28}
-.day.sun{color:#ff6961}.day.sat{color:#64d2ff}
-.day.today{border-color:#30d158}
-.day.sel{background:#30d158;color:#000;font-weight:700}
-.day .dot{display:block;width:8px;height:8px;border-radius:50%;background:#ffd60a;margin:4px auto 0}
-.day.sel .dot{background:#000}
-#panel{background:#1c1c1c;border-radius:18px;padding:14px}
-#panel h2{margin:0 0 10px;font-size:21px}
-.memo{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#2a2a2a;border-radius:12px;padding:12px;margin-bottom:8px;font-size:18px;word-break:break-all}
-.memo button{background:#ff453a;color:#fff;border:0;border-radius:10px;padding:8px 12px;font-size:16px;flex:none}
-#addRow{display:flex;gap:8px}
-#memoInput{flex:1;min-width:0;background:#2a2a2a;color:#fff;border:0;border-radius:12px;padding:13px;font-size:18px}
-#addBtn{background:#30d158;color:#000;border:0;border-radius:12px;padding:13px 18px;font-size:18px;font-weight:700}
-.empty{color:#aaa;font-size:17px;margin-bottom:10px}
+body{margin:0;font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;background:#f4f5f7;color:#191919;display:flex;justify-content:center;letter-spacing:-.02em}
+#app{width:100%;max-width:520px;min-height:100dvh;padding:20px 16px;display:flex;flex-direction:column;gap:14px;background:#fff}
+header{display:flex;align-items:center;justify-content:space-between}
+header button{background:#f2f3f5;color:#191919;border:0;border-radius:50%;width:40px;height:40px;font-size:15px}
+h1{font-size:24px;margin:0;font-weight:800}
+#todayBtn{align-self:flex-start;background:none;color:#2563eb;border:0;font-weight:700;font-size:15px;padding:0}
+#week,#grid{display:grid;grid-template-columns:repeat(7,1fr);text-align:center}
+#week div{font-size:13px;color:#9aa0a6;padding:6px 0;font-weight:600}
+#week .sun{color:#e5484d}#week .sat{color:#2563eb}
+.day{background:none;border:0;min-height:56px;padding:8px 2px;font-size:18px;color:#191919;position:relative;border-radius:14px;font-family:inherit}
+.day.dim{color:#c9ccd1}
+.day.sun{color:#e5484d}.day.sat{color:#2563eb}
+.day.today{font-weight:800}
+.day.today::after{content:"오늘";display:block;font-size:10px;color:#2563eb;font-weight:700;margin-top:1px}
+.day.sel{background:#191919;color:#fff;font-weight:700}
+.day .dot{display:block;width:6px;height:6px;border-radius:50%;background:#f59e0b;margin:3px auto 0}
+.day.sel .dot{background:#fff}
+#panel{border-top:1px solid #eceef1;padding-top:16px}
+#panel h2{margin:0 0 12px;font-size:18px;font-weight:800}
+.memo{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#f7f8fa;border-radius:12px;padding:13px 14px;margin-bottom:8px;font-size:16px;word-break:break-all}
+.memo button{background:none;color:#e5484d;border:0;font-size:14px;font-weight:600;flex:none}
+#addRow{display:flex;gap:8px;margin-top:10px}
+#memoInput{flex:1;min-width:0;background:#f2f3f5;color:#191919;border:0;border-radius:12px;padding:13px 14px;font-size:16px;outline:none;font-family:inherit}
+#addBtn{background:#191919;color:#fff;border:0;border-radius:12px;padding:13px 18px;font-size:15px;font-weight:700}
+.empty{color:#9aa0a6;font-size:15px;margin-bottom:10px}
 </style>
 </head>
 <body>
