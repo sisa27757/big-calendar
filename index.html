@@ -372,11 +372,10 @@
           var ed = document.createElement("button");
           ed.textContent = "수정";
           ed.addEventListener("click", function () {
-            var t = (prompt("일정을 고쳐주세요", text) || "").trim();
-            if (!t) return;
-            memos[sel][idx] = t;
-            save();
-            render();
+            window.__editIdx = idx;
+            document.getElementById("memoModal").style.display = "flex";
+            document.getElementById("memoText").value = text;
+            document.getElementById("memoText").focus();
           });
           row.appendChild(span);
           row.appendChild(ed);
@@ -420,7 +419,7 @@
         save();
         render();
       }
-      document.getElementById("addBtn").addEventListener("click",function(){document.getElementById("memoModal").style.display="flex";document.getElementById("memoText").value="";document.getElementById("memoText").focus();});document.getElementById("memoCancel").addEventListener("click",function(){document.getElementById("memoModal").style.display="none";});document.getElementById("memoSave").addEventListener("click",function(){window.__memoText=document.getElementById("memoText").value;document.getElementById("memoModal").style.display="none";addMemo();});
+      document.getElementById("addBtn").addEventListener("click",function(){window.__editIdx=-1;document.getElementById("memoModal").style.display="flex";document.getElementById("memoText").value="";document.getElementById("memoText").focus();});document.getElementById("memoCancel").addEventListener("click",function(){document.getElementById("memoModal").style.display="none";});document.getElementById("memoSave").addEventListener("click",function(){window.__memoText=document.getElementById("memoText").value;document.getElementById("memoModal").style.display="none";if(window.__editIdx>=0){var t=window.__memoText.trim();if(t){memos[sel][window.__editIdx]=t;save();render();}window.__editIdx=-1;}else{addMemo();}});
 
       render();
       if (window.__onestoreBridge) window.__onestoreBridge.markGameReady();
