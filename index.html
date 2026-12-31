@@ -335,8 +335,8 @@
           b.className =
             "day" +
             (dim ? " dim" : "") +
-            (i % 7 === 0 ? " sun" : "") +
-            (i % 7 === 6 ? " sat" : "") +
+            (!dim && i % 7 === 0 ? " sun" : "") +
+            (!dim && i % 7 === 6 ? " sat" : "") +
             (k === todayKey ? " today" : "") +
             (k === sel ? " sel" : "");
           b.innerHTML =
