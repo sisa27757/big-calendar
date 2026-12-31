@@ -412,7 +412,7 @@
           render();
         });
       function addMemo() {
-        var text = (prompt("일정을 적어주세요. 예: 오후 3시 병원") || "").trim();
+        var text = (window.__memoText || "").trim();
         if (!text) return;
         if (!memos[sel]) memos[sel] = [];
         memos[sel].push(text);
@@ -420,10 +420,10 @@
         save();
         render();
       }
-      document.getElementById("addBtn").addEventListener("click", addMemo);
+      document.getElementById("addBtn").addEventListener("click",function(){document.getElementById("memoModal").style.display="flex";document.getElementById("memoText").value="";document.getElementById("memoText").focus();});document.getElementById("memoCancel").addEventListener("click",function(){document.getElementById("memoModal").style.display="none";});document.getElementById("memoSave").addEventListener("click",function(){window.__memoText=document.getElementById("memoText").value;document.getElementById("memoModal").style.display="none";addMemo();});
 
       render();
       if (window.__onestoreBridge) window.__onestoreBridge.markGameReady();
     </script>
-  </body>
+  <div id="memoModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:99;align-items:center;justify-content:center"><div style="background:#fff;padding:20px;border-radius:12px;width:85%;max-width:360px"><b>일정등록</b><input id="memoText" placeholder="예: 오후 3시 병원" style="width:100%;padding:14px;margin:12px 0;font-size:16px;box-sizing:border-box"><button id="memoSave" style="width:48%;padding:14px">저장</button> <button id="memoCancel" style="width:48%;padding:14px">취소</button></div></div></body>
 </html>
