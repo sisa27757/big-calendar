@@ -263,14 +263,7 @@
         <div style="color: #9aa0a6; font-size: 13px; margin-bottom: 8px">
           시간은 내용에 함께 적어주세요. 일정은 이 기기에만 저장돼요.
         </div>
-        <div id="addRow">
-          <input
-            id="memoInput"
-            placeholder="예: 오후 3시 병원"
-            maxlength="80"
-          />
-          <button id="addBtn">추가</button>
-        </div>
+        <button id="addBtn" style="width:100%;padding:16px;font-size:18px">일정 추가</button>
       </div>
     </div>
     <!-- 앱 동작 (JavaScript) -->
@@ -376,7 +369,17 @@
             save();
             render();
           });
+          var ed = document.createElement("button");
+          ed.textContent = "수정";
+          ed.addEventListener("click", function () {
+            var t = (prompt("일정을 고쳐주세요", text) || "").trim();
+            if (!t) return;
+            memos[sel][idx] = t;
+            save();
+            render();
+          });
           row.appendChild(span);
+          row.appendChild(ed);
           row.appendChild(del);
           list.appendChild(row);
         });
@@ -409,21 +412,16 @@
           render();
         });
       function addMemo() {
-        var input = document.getElementById("memoInput");
-        var text = input.value.trim();
+        var text = (prompt("일정을 적어주세요. 예: 오후 3시 병원") || "").trim();
         if (!text) return;
         if (!memos[sel]) memos[sel] = [];
         memos[sel].push(text);
-        input.value = "";
+        
         save();
         render();
       }
       document.getElementById("addBtn").addEventListener("click", addMemo);
-      document
-        .getElementById("memoInput")
-        .addEventListener("keydown", function (e) {
-          if (e.key === "Enter") addMemo();
-        });
+
       render();
       if (window.__onestoreBridge) window.__onestoreBridge.markGameReady();
     </script>
